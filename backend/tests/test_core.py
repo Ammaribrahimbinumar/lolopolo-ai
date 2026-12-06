@@ -27,3 +27,14 @@ def test_knowledge_store_provenance(tmp_path):
 
 def test_chat_validates_empty_message():
     assert client.post("/api/chat",json={"message":""}).status_code == 422
+
+
+def test_training_studio_collects_and_reviews_examples(tmp_path):
+    from app.training import TrainingStudio
+    studio = TrainingStudio(str(tmp_path/"training.sqlite3"))
+    question = studio.question("physics", 0)
+    example = studio.add("physics", question["question"], "Energy is conserved in an isolated system.")
+    assert studio.stats()["candidate"] == 1
+    approved = studio.review(example["id"], "approved")
+    assert approved["status"] == "approved"
+    assert studio.stats()["approved"] == 1
