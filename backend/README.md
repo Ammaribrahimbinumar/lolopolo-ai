@@ -14,18 +14,18 @@ From the repository root:
 py -3.13 -m venv .venv-backend
 .\\.venv-backend\\Scripts\\Activate.ps1
 pip install -r backend\\requirements.txt
-$env:LOLOPOLO_MODEL = "qwen2.5:3b"
+$env:LOLOPOLO_MODEL = "llama3.2"  # replace with exact tag shown by: ollama list
 $env:LOLOPOLO_CORS_ORIGINS = "https://ammaribrahimbinumar.github.io,http://localhost:3000"
 uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ~~~
 
-Install Ollama separately, start it, then pull the selected model:
+Ollama is already installed on your machine with your Llama 3.2 model, so do not download another model. First check its exact local tag:
 
 ~~~powershell
-ollama pull qwen2.5:3b
+ollama list
 ~~~
 
-If the model is too large for the machine, select a smaller Ollama model and set LOLOPOLO_MODEL to its exact installed name. Keep model files and the SQLite database on the L: drive where possible. Use a separate backend environment initially so the existing V0.1 environment remains intact.
+Set `LOLOPOLO_MODEL` to the exact name in the NAME column (for example, `llama3.2` if that is what your installation reports). If your local tag is a custom 4B build, use that exact tag instead. You can test it directly with `ollama run <exact-model-name>`. Keep model files and the SQLite database on the L: drive where possible. Use a separate backend environment initially so the existing V0.1 environment remains intact.
 
 ## API
 
@@ -43,7 +43,7 @@ Knowledge records default to unverified. Confidence is metadata, not proof. Deba
 ## Configuration
 
 - LOLOPOLO_OLLAMA_URL (default http://127.0.0.1:11434)
-- LOLOPOLO_MODEL (default qwen2.5:3b)
+- LOLOPOLO_MODEL (default llama3.2; override with exact `ollama list` tag)
 - LOLOPOLO_TIMEOUT (default 90 seconds)
 - LOLOPOLO_DB (default data/lolopolo.sqlite3)
 - LOLOPOLO_CORS_ORIGINS (comma-separated exact origins)
