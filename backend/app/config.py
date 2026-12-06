@@ -6,7 +6,7 @@ class Settings(BaseModel):
     app_name: str = "Lolopolo AI"
     version: str = "0.2.0"
     ollama_base_url: str = os.getenv("LOLOPOLO_OLLAMA_URL", "http://127.0.0.1:11434")
-    ollama_model: str = os.getenv("LOLOPOLO_MODEL", "qwen2.5:3b")
+    ollama_model: str = os.getenv("LOLOPOLO_MODEL", "llama3.2")
     request_timeout_seconds: float = float(os.getenv("LOLOPOLO_TIMEOUT", "90"))
     database_path: str = os.getenv("LOLOPOLO_DB", "data/lolopolo.sqlite3")
     max_debate_agents: int = int(os.getenv("LOLOPOLO_MAX_DEBATE_AGENTS", "3"))
