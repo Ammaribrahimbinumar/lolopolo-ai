@@ -1,7 +1,11 @@
-﻿.venv/
+.venv/
+.venv-*/
+backend/.venv/
 __pycache__/
 *.pyc
 checkpoints/
 data/raw/
+data/*.sqlite3
+data/*.db
 *.pt
 *.pth
