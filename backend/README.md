@@ -11,7 +11,7 @@ The tiny V0.1 Transformer is a research prototype, not a capable conversational 
 From the repository root:
 
 ~~~powershell
-py -3.11 -m venv .venv-backend
+py -3.13 -m venv .venv-backend
 .\\.venv-backend\\Scripts\\Activate.ps1
 pip install -r backend\\requirements.txt
 $env:LOLOPOLO_MODEL = "qwen2.5:3b"
