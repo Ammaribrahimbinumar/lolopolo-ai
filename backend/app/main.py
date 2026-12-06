@@ -8,9 +8,11 @@ from .agents import AgentRegistry
 from .config import settings
 from .knowledge import KnowledgeStore
 from .llm import ModelUnavailable, ollama
+from .training import TrainingStudio
 
 registry = AgentRegistry(max_agents=12)
 knowledge = KnowledgeStore()
+training = TrainingStudio()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -27,6 +29,17 @@ class ChatRequest(BaseModel):
 class AgentRequest(BaseModel):
     role: str
     name: str | None = Field(default=None, max_length=80)
+
+class TrainingQuestionRequest(BaseModel):
+    topic: str = Field(default="general", min_length=1, max_length=120)
+
+class TrainingAnswerRequest(BaseModel):
+    topic: str = Field(default="general", min_length=1, max_length=120)
+    question: str = Field(min_length=5, max_length=3000)
+    answer: str = Field(min_length=10, max_length=12000)
+
+class TrainingReviewRequest(BaseModel):
+    status: str = Field(pattern="^(approved|rejected|candidate)$")
 
 class KnowledgeRequest(BaseModel):
     statement: str = Field(min_length=3, max_length=5000)
@@ -107,3 +120,43 @@ async def list_knowledge(limit: int = 50):
     if not 1 <= limit <= 200:
         raise HTTPException(status_code=422,detail="limit must be between 1 and 200")
     return {"items":knowledge.list(limit)}
+
+
+@app.post("/api/training/question")
+async def training_question(request: TrainingQuestionRequest):
+    """Generate a guided teaching question without requiring an external AI model."""
+    return training.question(request.topic, training.stats()["total"])
+
+@app.post("/api/training/answer")
+async def training_answer(request: TrainingAnswerRequest):
+    example = training.add(request.topic, request.question, request.answer)
+    item = knowledge.add(request.answer, "human_training:" + example["id"], 0.5, "candidate",
+                         {"topic": request.topic, "question": request.question, "training_example_id": example["id"]})
+    return {"example": example, "knowledge_item": item,
+            "message": "Saved as a candidate. Review it before including it in a training dataset."}
+
+@app.get("/api/training/examples")
+async def training_examples(limit: int = 100):
+    if not 1 <= limit <= 500:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+    return {"examples": training.list(limit)}
+
+@app.post("/api/training/examples/{example_id}/review")
+async def review_training_example(example_id: str, request: TrainingReviewRequest):
+    item = training.review(example_id, request.status)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Training example not found")
+    return {"example": item}
+
+@app.get("/api/training/stats")
+async def training_stats():
+    return training.stats()
+
+@app.get("/api/training/dataset")
+async def training_dataset():
+    """Export approved examples for a future independent training run."""
+    examples = [x for x in training.list(500) if x["status"] == "approved"]
+    return {"format": "jsonl-compatible-records", "count": len(examples),
+            "examples": [{"instruction": x["question"], "input": x["topic"], "output": x["answer"]}
+                         for x in examples],
+            "note": "Dataset export only; model weights change only during a separate training run."}
